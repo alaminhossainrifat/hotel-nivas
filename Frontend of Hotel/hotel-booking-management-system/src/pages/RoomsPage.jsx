@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { apiGet, apiPost } from "../api/client.js";
 import CrudPage from "../components/CrudPage.jsx";
+import { getTodayStr, addDaysStr } from "../utils/date.js";
 
 const ROOM_NUMBERS = [];
 for (let f = 1; f <= 7; f++) {
@@ -12,10 +13,11 @@ for (let f = 1; f <= 7; f++) {
 const FLOORS = ["1", "2", "3", "4", "5", "6", "7"];
 
 export default function RoomsPage() {
+  const today = getTodayStr();
   const [types, setTypes] = useState([]);
   const [statuses, setStatuses] = useState([]);
-  const [checkIn, setCheckIn] = useState("2026-11-03");
-  const [checkOut, setCheckOut] = useState("2026-11-07");
+  const [checkIn, setCheckIn] = useState(today);
+  const [checkOut, setCheckOut] = useState(addDaysStr(today, 1));
   const [avail, setAvail] = useState([]);
   const [availMsg, setAvailMsg] = useState("");
   const [typeName, setTypeName] = useState("");
@@ -43,6 +45,16 @@ export default function RoomsPage() {
 
   async function searchAvailable() {
     setAvailMsg("");
+    if (!checkIn || checkIn < today) {
+      setAvail([]);
+      setAvailMsg("Check-in date cannot be in the past.");
+      return;
+    }
+    if (!checkOut || checkOut <= checkIn) {
+      setAvail([]);
+      setAvailMsg("Check-out date must be after check-in date.");
+      return;
+    }
     try {
       const data = await apiGet("/rooms/available?checkIn=" + checkIn + "&checkOut=" + checkOut);
       let rooms = Array.isArray(data) ? data : [];
@@ -94,11 +106,31 @@ export default function RoomsPage() {
         <div className="form-grid">
           <div className="form-group">
             <label className="form-label" htmlFor="avCheckIn">Check In</label>
-            <input id="avCheckIn" className="input" type="date" value={checkIn} onChange={(e) => setCheckIn(e.target.value)} />
+            <input
+              id="avCheckIn"
+              className="input"
+              type="date"
+              min={today}
+              value={checkIn}
+              onChange={(e) => {
+                const val = e.target.value;
+                setCheckIn(val);
+                if (val && (!checkOut || checkOut <= val)) {
+                  setCheckOut(addDaysStr(val, 1));
+                }
+              }}
+            />
           </div>
           <div className="form-group">
             <label className="form-label" htmlFor="avCheckOut">Check Out</label>
-            <input id="avCheckOut" className="input" type="date" value={checkOut} onChange={(e) => setCheckOut(e.target.value)} />
+            <input
+              id="avCheckOut"
+              className="input"
+              type="date"
+              min={addDaysStr(checkIn || today, 1)}
+              value={checkOut}
+              onChange={(e) => setCheckOut(e.target.value)}
+            />
           </div>
         </div>
         <button className="btn btn-primary" type="button" onClick={searchAvailable}>Search Available Rooms</button>

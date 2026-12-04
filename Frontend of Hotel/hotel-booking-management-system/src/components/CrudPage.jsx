@@ -64,8 +64,20 @@ export default function CrudPage({
     setSearch("");
   }, [endpoint]);
 
+  function resolveMin(fd, fObj) {
+    if (!fd.min) return undefined;
+    return typeof fd.min === "function" ? fd.min(fObj) : fd.min;
+  }
+
   function handleChange(key, value) {
-    setForm((prev) => ({ ...prev, [key]: value }));
+    setForm((prev) => {
+      let next = { ...prev, [key]: value };
+      const fd = (fields || []).find((item) => item.key === key);
+      if (fd && typeof fd.onChange === "function") {
+        next = fd.onChange(value, next) || next;
+      }
+      return next;
+    });
   }
 
   async function handleSubmit(e) {
@@ -79,6 +91,13 @@ export default function CrudPage({
       if (fd.required && (v === "" || v === undefined || v === null)) {
         setError(fd.label + " is required.");
         return;
+      }
+      if (fd.type === "date" && v) {
+        const minVal = resolveMin(fd, form);
+        if (minVal && (editingId === null || fd.enforceMinOnEdit) && v < minVal) {
+          setError(`${fd.label} cannot be earlier than ${minVal}.`);
+          return;
+        }
       }
     }
 
@@ -231,11 +250,19 @@ export default function CrudPage({
         </div>
       );
     }
+    const minAttr =
+      fd.type === "date" && (editingId === null || fd.enforceMinOnEdit)
+        ? resolveMin(fd, form)
+        : fd.min && typeof fd.min !== "function"
+        ? fd.min
+        : undefined;
+
     return (
       <input
         className="input"
         type={fd.type || "text"}
         value={value}
+        min={minAttr}
         onChange={(e) => handleChange(fd.key, e.target.value)}
         placeholder={fd.placeholder || ""}
       />

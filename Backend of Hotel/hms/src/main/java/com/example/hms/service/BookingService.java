@@ -5,6 +5,7 @@ import com.example.hms.repository.BookingRepository;
 import com.example.hms.repository.BookingServiceRepository;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -66,6 +67,9 @@ public class BookingService {
 
     public Booking saveBooking(Booking booking) {
         validateBooking(booking);
+        if (booking.getCheckIn().isBefore(LocalDate.now())) {
+            throw new IllegalArgumentException("Check-in date cannot be in the past.");
+        }
         checkOverlap(booking, null);
         return bookingRepository.save(booking);
     }
@@ -84,6 +88,9 @@ public class BookingService {
             return null;
         }
         validateBooking(booking);
+        if (!booking.getCheckIn().equals(existing.getCheckIn()) && booking.getCheckIn().isBefore(LocalDate.now())) {
+            throw new IllegalArgumentException("Check-in date cannot be moved to the past.");
+        }
         checkOverlap(booking, id);
         existing.setGuestId(booking.getGuestId());
         existing.setRoomId(booking.getRoomId());

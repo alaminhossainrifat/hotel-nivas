@@ -1,8 +1,11 @@
 import { useEffect, useState } from "react";
 import { apiGet } from "../api/client.js";
 import CrudPage from "../components/CrudPage.jsx";
+import { getTodayStr, addDaysStr } from "../utils/date.js";
 
 export default function BookingsPage() {
+  const today = getTodayStr();
+  const tomorrow = addDaysStr(today, 1);
   const [bid, setBid] = useState("");
   const [total, setTotal] = useState(null);
   const [totalErr, setTotalErr] = useState("");
@@ -113,8 +116,27 @@ export default function BookingsPage() {
             options: staffOptions,
             placeholder: "Select staff",
           },
-          { key: "checkIn", label: "Check In", type: "date", required: true },
-          { key: "checkOut", label: "Check Out", type: "date", required: true },
+          {
+            key: "checkIn",
+            label: "Check In",
+            type: "date",
+            required: true,
+            defaultValue: today,
+            min: today,
+            onChange: (val, next) =>
+              val && (!next.checkOut || next.checkOut <= val)
+                ? { ...next, checkOut: addDaysStr(val, 1) }
+                : next,
+          },
+          {
+            key: "checkOut",
+            label: "Check Out",
+            type: "date",
+            required: true,
+            defaultValue: tomorrow,
+            min: (form) => addDaysStr(form.checkIn || today, 1),
+            enforceMinOnEdit: true,
+          },
           { key: "nightlyRate", label: "Nightly Rate", type: "number", required: true, placeholder: "2500" },
           {
             key: "status",

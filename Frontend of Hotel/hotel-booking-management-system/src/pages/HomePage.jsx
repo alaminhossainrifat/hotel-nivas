@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { apiGet, apiPost } from "../api/client.js";
+import { getTodayStr, addDaysStr } from "../utils/date.js";
 
 const ICONS = {
   wifi: (
@@ -99,8 +100,9 @@ function cap(s) {
 }
 
 export default function HomePage({ onStaffLogin, dark, onToggleTheme, user, onGoProfile, onGuestUpdated }) {
-  const [checkIn, setCheckIn] = useState("2026-11-10");
-  const [checkOut, setCheckOut] = useState("2026-11-13");
+  const today = getTodayStr();
+  const [checkIn, setCheckIn] = useState(today);
+  const [checkOut, setCheckOut] = useState(addDaysStr(today, 1));
   const [roomType, setRoomType] = useState("Single");
   const [guests, setGuests] = useState(2);
   const [roomTypes, setRoomTypes] = useState([]);
@@ -154,6 +156,14 @@ export default function HomePage({ onStaffLogin, dark, onToggleTheme, user, onGo
   }
 
   async function fetchAvailable() {
+    if (!checkIn || checkIn < today) {
+      setAvail({ searched: true, loading: false, rooms: [], error: "Check-in date cannot be in the past.", fallback: false });
+      return [];
+    }
+    if (!checkOut || checkOut <= checkIn) {
+      setAvail({ searched: true, loading: false, rooms: [], error: "Check-out date must be after check-in date.", fallback: false });
+      return [];
+    }
     setAvail({ searched: true, loading: true, rooms: [], error: "", fallback: false });
     try {
       const data = await apiGet("/rooms/available?checkIn=" + checkIn + "&checkOut=" + checkOut);
@@ -222,6 +232,10 @@ export default function HomePage({ onStaffLogin, dark, onToggleTheme, user, onGo
     }
     if (!booking.roomId) {
       setBookErr("Please check availability first to pick a room.");
+      return;
+    }
+    if (!checkIn || checkIn < today) {
+      setBookErr("Check-in date cannot be in the past.");
       return;
     }
     if (nights === 0) {
@@ -306,11 +320,29 @@ export default function HomePage({ onStaffLogin, dark, onToggleTheme, user, onGo
           <div className="booking-bar">
             <label className="booking-field">
               Check In
-              <input className="input" type="date" value={checkIn} onChange={(e) => setCheckIn(e.target.value)} />
+              <input
+                className="input"
+                type="date"
+                min={today}
+                value={checkIn}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setCheckIn(val);
+                  if (val && (!checkOut || checkOut <= val)) {
+                    setCheckOut(addDaysStr(val, 1));
+                  }
+                }}
+              />
             </label>
             <label className="booking-field">
               Check Out
-              <input className="input" type="date" value={checkOut} onChange={(e) => setCheckOut(e.target.value)} />
+              <input
+                className="input"
+                type="date"
+                min={addDaysStr(checkIn || today, 1)}
+                value={checkOut}
+                onChange={(e) => setCheckOut(e.target.value)}
+              />
             </label>
             <label className="booking-field">
               Room Type

@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
 import { apiGet } from "../api/client.js";
 import CrudPage from "../components/CrudPage.jsx";
+import { getTodayStr } from "../utils/date.js";
 
 export default function PaymentsPage() {
   const [bookingOptions, setBookingOptions] = useState([]);
   const [staffOptions, setStaffOptions] = useState([]);
-  const today = new Date().toISOString().split("T")[0];
+  const today = getTodayStr();
 
   useEffect(() => {
     apiGet("/bookings")
@@ -59,7 +60,7 @@ export default function PaymentsPage() {
           placeholder: "Select staff member",
         },
         { key: "amount", label: "Amount (৳)", type: "number", required: true, placeholder: "5000" },
-        { key: "paymentDate", label: "Payment Date", type: "date", required: true, defaultValue: today },
+        { key: "paymentDate", label: "Payment Date", type: "date", required: true, defaultValue: today, min: today },
         {
           key: "method",
           label: "Method",

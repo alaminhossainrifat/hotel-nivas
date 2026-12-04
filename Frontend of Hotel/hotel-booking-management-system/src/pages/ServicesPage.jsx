@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
 import { apiGet, apiPost } from "../api/client.js";
 import CrudPage from "../components/CrudPage.jsx";
+import { getTodayStr } from "../utils/date.js";
 
 export default function ServicesPage() {
-  const today = new Date().toISOString().split("T")[0];
+  const today = getTodayStr();
   const [services, setServices] = useState([]);
   const [bookings, setBookings] = useState([]);
   const [bs, setBs] = useState({ bookingId: "", serviceId: "", quantity: 1, unitPrice: "", serviceDate: today });
@@ -108,7 +109,7 @@ export default function ServicesPage() {
             </div>
             <div className="form-group">
               <label className="form-label" htmlFor="bsDate">Service Date</label>
-              <input id="bsDate" className="input" type="date" value={bs.serviceDate} onChange={(e) => setBsField("serviceDate", e.target.value)} />
+              <input id="bsDate" className="input" type="date" min={today} value={bs.serviceDate} onChange={(e) => setBsField("serviceDate", e.target.value)} />
             </div>
           </div>
           <button className="btn btn-primary" type="submit">Add to Booking</button>

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { apiGet, apiPost, apiPut } from "../api/client.js";
+import { getTodayStr, addDaysStr } from "../utils/date.js";
 
 function nightsBetween(a, b) {
   if (!a || !b) return 0;
@@ -38,8 +39,8 @@ export default function GuestProfilePage({ guest, onBack, onLogout, onGuestUpdat
   const [serviceOrderModal, setServiceOrderModal] = useState(null);
 
   // Direct Book Room State
-  const todayStr = new Date().toISOString().split("T")[0];
-  const tomorrowStr = new Date(Date.now() + 86400000).toISOString().split("T")[0];
+  const todayStr = getTodayStr();
+  const tomorrowStr = addDaysStr(todayStr, 1);
   const [newCheckIn, setNewCheckIn] = useState(todayStr);
   const [newCheckOut, setNewCheckOut] = useState(tomorrowStr);
   const [typeFilter, setTypeFilter] = useState("ALL");
@@ -203,6 +204,10 @@ export default function GuestProfilePage({ guest, onBack, onLogout, onGuestUpdat
     if (!selectedRoomForBooking) return;
     if (!newCheckIn || !newCheckOut) {
       alert("Please select check-in and check-out dates.");
+      return;
+    }
+    if (newCheckIn < todayStr) {
+      alert("Check-in date cannot be in the past.");
       return;
     }
     if (new Date(newCheckOut) <= new Date(newCheckIn)) {
@@ -883,7 +888,13 @@ export default function GuestProfilePage({ guest, onBack, onLogout, onGuestUpdat
                         className="input"
                         value={newCheckIn}
                         min={todayStr}
-                        onChange={(e) => setNewCheckIn(e.target.value)}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setNewCheckIn(val);
+                          if (val && (!newCheckOut || newCheckOut <= val)) {
+                            setNewCheckOut(addDaysStr(val, 1));
+                          }
+                        }}
                       />
                     </div>
 
@@ -896,7 +907,7 @@ export default function GuestProfilePage({ guest, onBack, onLogout, onGuestUpdat
                         type="date"
                         className="input"
                         value={newCheckOut}
-                        min={newCheckIn || todayStr}
+                        min={addDaysStr(newCheckIn || todayStr, 1)}
                         onChange={(e) => setNewCheckOut(e.target.value)}
                       />
                     </div>

@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
 import { apiGet } from "../api/client.js";
 import CrudPage from "../components/CrudPage.jsx";
+import { getTodayStr } from "../utils/date.js";
 
 export default function HousekeepingPage() {
   const [roomOptions, setRoomOptions] = useState([]);
   const [staffOptions, setStaffOptions] = useState([]);
-  const today = new Date().toISOString().split("T")[0];
+  const today = getTodayStr();
 
   useEffect(() => {
     apiGet("/rooms")
@@ -58,7 +59,7 @@ export default function HousekeepingPage() {
           options: staffOptions,
           placeholder: "Select staff member",
         },
-        { key: "taskDate", label: "Task Date", type: "date", required: true, defaultValue: today },
+        { key: "taskDate", label: "Task Date", type: "date", required: true, defaultValue: today, min: today },
         {
           key: "status",
           label: "Status",

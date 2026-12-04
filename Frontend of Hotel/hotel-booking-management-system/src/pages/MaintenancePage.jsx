@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
 import { apiGet } from "../api/client.js";
 import CrudPage from "../components/CrudPage.jsx";
+import { getTodayStr } from "../utils/date.js";
 
 export default function MaintenancePage() {
   const [roomOptions, setRoomOptions] = useState([]);
   const [staffOptions, setStaffOptions] = useState([]);
-  const today = new Date().toISOString().split("T")[0];
+  const today = getTodayStr();
 
   useEffect(() => {
     apiGet("/rooms")
@@ -59,7 +60,7 @@ export default function MaintenancePage() {
           placeholder: "Select staff member",
         },
         { key: "issueDescription", label: "Issue Description", type: "textarea", required: true, placeholder: "What is the problem?" },
-        { key: "reportedDate", label: "Reported Date", type: "date", required: true, defaultValue: today },
+        { key: "reportedDate", label: "Reported Date", type: "date", required: true, defaultValue: today, min: today },
         {
           key: "status",
           label: "Status",
@@ -72,7 +73,13 @@ export default function MaintenancePage() {
             { value: "RESOLVED", label: "RESOLVED" },
           ],
         },
-        { key: "resolvedDate", label: "Resolved Date", type: "date" },
+        {
+          key: "resolvedDate",
+          label: "Resolved Date",
+          type: "date",
+          min: (form) => form.reportedDate || today,
+          enforceMinOnEdit: true,
+        },
       ]}
     />
   );
