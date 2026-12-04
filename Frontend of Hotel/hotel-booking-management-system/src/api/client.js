@@ -5,7 +5,14 @@ async function request(path, options = {}) {
   });
   if (!res.ok) {
     const text = await res.text();
-    throw new Error(text || "Request failed: " + res.status);
+    let msg = text || "Request failed: " + res.status;
+    try {
+      const parsed = JSON.parse(text);
+      if (parsed && (parsed.message || parsed.error)) {
+        msg = parsed.message || parsed.error;
+      }
+    } catch {}
+    throw new Error(msg);
   }
   const text = await res.text();
   if (!text) return null;

@@ -16,22 +16,24 @@ public class GuestService {
         this.guestRepository = guestRepository;
     }
 
-    // 1. Create / Add New Guest
     public Guest saveGuest(Guest guest) {
+        if (guest.getName() == null || guest.getName().isBlank()) {
+            throw new IllegalArgumentException("Guest name is required.");
+        }
+        if (guest.getIdNumber() == null || guest.getIdNumber().isBlank()) {
+            guest.setIdNumber("GUEST-" + System.currentTimeMillis());
+        }
         return guestRepository.save(guest);
     }
 
-    // 2. Read / Get All Guests
     public List<Guest> getAllGuests() {
         return guestRepository.findAll();
     }
 
-    // 3. Read / Get Guest by ID
     public Optional<Guest> getGuestById(Integer id) {
         return guestRepository.findById(id);
     }
 
-    // 4. Update Guest
     public Guest updateGuest(Integer id, Guest updatedGuest) {
         return guestRepository.findById(id).map(guest -> {
             guest.setName(updatedGuest.getName());
@@ -39,12 +41,13 @@ public class GuestService {
             guest.setEmail(updatedGuest.getEmail());
             guest.setAddress(updatedGuest.getAddress());
             guest.setNationality(updatedGuest.getNationality());
-            guest.setIdNumber(updatedGuest.getIdNumber());
+            if (updatedGuest.getIdNumber() != null && !updatedGuest.getIdNumber().isBlank()) {
+                guest.setIdNumber(updatedGuest.getIdNumber());
+            }
             return guestRepository.save(guest);
-        }).orElseThrow(() -> new RuntimeException("Guest not found with ID: " + id));
+        }).orElseThrow(() -> new IllegalArgumentException("Guest not found with ID: " + id));
     }
 
-    // 5. Delete Guest
     public void deleteGuest(Integer id) {
         guestRepository.deleteById(id);
     }

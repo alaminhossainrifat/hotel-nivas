@@ -12,7 +12,20 @@ public class ServiceService {
         this.serviceRepository = serviceRepository;
     }
 
+    private void normalizeAndValidate(Service service) {
+        if (service.getServiceName() == null || service.getServiceName().isBlank()) {
+            throw new IllegalArgumentException("Service name is required.");
+        }
+        if (service.getUnitPrice() == null || service.getUnitPrice() <= 0) {
+            throw new IllegalArgumentException("Unit price must be greater than 0.");
+        }
+        if (service.getIsActive() == null) {
+            service.setIsActive(true);
+        }
+    }
+
     public Service saveService(Service service) {
+        normalizeAndValidate(service);
         return serviceRepository.save(service);
     }
 
@@ -29,6 +42,7 @@ public class ServiceService {
         if (existing == null) {
             return null;
         }
+        normalizeAndValidate(service);
         existing.setServiceName(service.getServiceName());
         existing.setUnitPrice(service.getUnitPrice());
         existing.setDescription(service.getDescription());

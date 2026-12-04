@@ -103,6 +103,7 @@ export default function BookingsPage() {
             label: "Status",
             type: "select",
             required: true,
+            defaultValue: "BOOKED",
             options: [
               { value: "BOOKED", label: "BOOKED" },
               { value: "CHECKED_IN", label: "CHECKED_IN" },

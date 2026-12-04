@@ -3,17 +3,27 @@ import { apiGet, apiPost } from "../api/client.js";
 import CrudPage from "../components/CrudPage.jsx";
 
 export default function ServicesPage() {
+  const today = new Date().toISOString().split("T")[0];
   const [services, setServices] = useState([]);
-  const [bs, setBs] = useState({ bookingId: "", serviceId: "", quantity: 1, unitPrice: "", serviceDate: "" });
+  const [bookings, setBookings] = useState([]);
+  const [bs, setBs] = useState({ bookingId: "", serviceId: "", quantity: 1, unitPrice: "", serviceDate: today });
   const [msg, setMsg] = useState("");
   const [err, setErr] = useState("");
 
   useEffect(() => {
     apiGet("/services").then((d) => setServices(Array.isArray(d) ? d : [])).catch(() => {});
+    apiGet("/bookings").then((d) => setBookings(Array.isArray(d) ? d : [])).catch(() => {});
   }, []);
 
   function setBsField(key, value) {
-    setBs((prev) => ({ ...prev, [key]: value }));
+    setBs((prev) => {
+      const next = { ...prev, [key]: value };
+      if (key === "serviceId") {
+        const svc = services.find((s) => String(s.serviceId) === String(value));
+        if (svc) next.unitPrice = svc.unitPrice;
+      }
+      return next;
+    });
   }
 
   async function addServiceToBooking(event) {
@@ -26,12 +36,12 @@ export default function ServicesPage() {
         serviceId: Number(bs.serviceId),
         quantity: Number(bs.quantity),
         unitPrice: Number(bs.unitPrice),
-        serviceDate: bs.serviceDate,
+        serviceDate: bs.serviceDate || today,
       });
       setMsg("Service added to the booking.");
-      setBs({ bookingId: "", serviceId: "", quantity: 1, unitPrice: "", serviceDate: "" });
+      setBs({ bookingId: "", serviceId: "", quantity: 1, unitPrice: "", serviceDate: today });
     } catch (e) {
-      setErr("Could not add the service. " + e.message);
+      setErr("Could not add the service: " + e.message);
     }
   }
 
@@ -46,7 +56,13 @@ export default function ServicesPage() {
           { key: "serviceName", label: "Service Name", type: "text", required: true, placeholder: "Breakfast" },
           { key: "unitPrice", label: "Unit Price", type: "number", required: true, placeholder: "500" },
           { key: "description", label: "Description", type: "text", placeholder: "Service details" },
-          { key: "isActive", label: "Active", type: "checkbox" },
+          { key: "isActive", label: "Active", type: "checkbox", defaultValue: true, checkboxLabel: "Available for guests" },
+        ]}
+        columns={[
+          { key: "serviceName", label: "Service Name" },
+          { key: "unitPrice", label: "Unit Price", render: (s) => "৳" + s.unitPrice },
+          { key: "description", label: "Description" },
+          { key: "isActive", label: "Status", render: (s) => (s.isActive ? "Active" : "Inactive") },
         ]}
       />
 
@@ -57,8 +73,21 @@ export default function ServicesPage() {
         <form onSubmit={addServiceToBooking}>
           <div className="form-grid">
             <div className="form-group">
-              <label className="form-label" htmlFor="bsBooking">Booking ID *</label>
-              <input id="bsBooking" className="input" type="number" value={bs.bookingId} onChange={(e) => setBsField("bookingId", e.target.value)} required />
+              <label className="form-label" htmlFor="bsBooking">Booking *</label>
+              <select
+                id="bsBooking"
+                className="input"
+                value={bs.bookingId}
+                onChange={(e) => setBsField("bookingId", e.target.value)}
+                required
+              >
+                <option value="">Select Booking...</option>
+                {bookings.map((b) => (
+                  <option key={b.bookingId} value={b.bookingId}>
+                    Booking #{b.bookingId} (Guest #{b.guestId} · Room ID {b.roomId} · {b.status})
+                  </option>
+                ))}
+              </select>
             </div>
             <div className="form-group">
               <label className="form-label" htmlFor="bsService">Service *</label>
@@ -75,7 +104,7 @@ export default function ServicesPage() {
             </div>
             <div className="form-group">
               <label className="form-label" htmlFor="bsPrice">Unit Price *</label>
-              <input id="bsPrice" className="input" type="number" value={bs.unitPrice} onChange={(e) => setBsField("unitPrice", e.target.value)} required />
+              <input id="bsPrice" className="input" type="number" min="1" value={bs.unitPrice} onChange={(e) => setBsField("unitPrice", e.target.value)} required />
             </div>
             <div className="form-group">
               <label className="form-label" htmlFor="bsDate">Service Date</label>

@@ -114,12 +114,18 @@ export default function RoomsPage() {
 
       <div className="form-card card">
         <h3>Add Room Type</h3>
-        <p className="guest-note">Only Single exists right now. Add Double and Deluxe here — they will appear in the Room Type dropdown below right away. Standard prices: Single 2500, Double 4500, Deluxe 8500.</p>
+        <p className="guest-note">
+          Existing types:{" "}
+          {types.length > 0
+            ? types.map((t) => `${t.typeName} (৳${t.basePrice}, ${t.capacity} guests)`).join(" · ")
+            : "None yet"}
+          . Add a new unique room type (e.g. Suite, VIP, Family) below.
+        </p>
         <form onSubmit={addRoomType}>
           <div className="form-grid">
             <div className="form-group">
               <label className="form-label" htmlFor="newTypeName">Type Name *</label>
-              <input id="newTypeName" className="input" type="text" value={typeName} onChange={(e) => setTypeName(e.target.value)} placeholder="Double" />
+              <input id="newTypeName" className="input" type="text" value={typeName} onChange={(e) => setTypeName(e.target.value)} placeholder="e.g. Suite" />
             </div>
             <div className="form-group">
               <label className="form-label" htmlFor="newBasePrice">Base Price (per night) *</label>

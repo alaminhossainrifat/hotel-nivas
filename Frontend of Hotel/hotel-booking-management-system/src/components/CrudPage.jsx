@@ -44,9 +44,21 @@ export default function CrudPage({
     }
   }
 
+  function buildInitialForm() {
+    const f = {};
+    (fields || []).forEach((fd) => {
+      if (fd.defaultValue !== undefined) {
+        f[fd.key] = fd.defaultValue;
+      } else if (fd.type === "checkbox") {
+        f[fd.key] = false;
+      }
+    });
+    return f;
+  }
+
   useEffect(() => {
     load();
-    setForm({});
+    setForm(buildInitialForm());
     setEditingId(null);
     setShowForm(false);
     setSearch("");
@@ -62,6 +74,7 @@ export default function CrudPage({
     setSuccess("");
 
     for (const fd of fields || []) {
+      if (fd.key === "password" && editingId !== null) continue;
       const v = form[fd.key];
       if (fd.required && (v === "" || v === undefined || v === null)) {
         setError(fd.label + " is required.");
@@ -69,7 +82,20 @@ export default function CrudPage({
       }
     }
 
-    const payload = { ...form };
+    const payload = {};
+    (fields || []).forEach((fd) => {
+      const v = form[fd.key];
+      if (fd.type === "checkbox") {
+        payload[fd.key] = Boolean(v);
+      } else if (v === "" || v === undefined) {
+        payload[fd.key] = null;
+      } else if (fd.type === "number") {
+        payload[fd.key] = Number(v);
+      } else {
+        payload[fd.key] = v;
+      }
+    });
+
     if (editingId !== null) {
       if ("password" in payload && !payload.password) delete payload.password;
       try {
@@ -89,7 +115,7 @@ export default function CrudPage({
       }
     }
 
-    setForm({});
+    setForm(buildInitialForm());
     setEditingId(null);
     setShowForm(false);
     load();
@@ -99,7 +125,11 @@ export default function CrudPage({
   function startEdit(item) {
     const f = {};
     (fields || []).forEach((fd) => {
-      f[fd.key] = item[fd.key] ?? "";
+      if (fd.type === "checkbox") {
+        f[fd.key] = Boolean(item[fd.key]);
+      } else {
+        f[fd.key] = item[fd.key] ?? "";
+      }
       if (fd.key === "password") f[fd.key] = "";
     });
     setForm(f);
@@ -109,7 +139,7 @@ export default function CrudPage({
   }
 
   function cancelEdit() {
-    setForm({});
+    setForm(buildInitialForm());
     setEditingId(null);
     setShowForm(false);
     setError("");
@@ -149,6 +179,19 @@ export default function CrudPage({
             </option>
           ))}
         </select>
+      );
+    }
+    if (fd.type === "checkbox") {
+      return (
+        <label style={{ display: "inline-flex", alignItems: "center", gap: 8, paddingTop: 6, cursor: "pointer" }}>
+          <input
+            type="checkbox"
+            checked={Boolean(form[fd.key])}
+            onChange={(e) => handleChange(fd.key, e.target.checked)}
+            style={{ width: 18, height: 18 }}
+          />
+          <span style={{ fontSize: 14 }}>{fd.checkboxLabel || "Enabled"}</span>
+        </label>
       );
     }
     if (fd.type === "textarea") {

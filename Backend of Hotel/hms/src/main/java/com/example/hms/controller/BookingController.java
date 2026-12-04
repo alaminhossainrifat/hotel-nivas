@@ -24,11 +24,7 @@ public class BookingController {
 
     @PostMapping
     public ResponseEntity<Booking> createBooking(@RequestBody Booking booking) {
-        try {
-            return ResponseEntity.ok(bookingService.saveBooking(booking));
-        } catch (IllegalArgumentException e) {
-            return ResponseEntity.badRequest().build();
-        }
+        return ResponseEntity.ok(bookingService.saveBooking(booking));
     }
 
     @GetMapping
@@ -47,15 +43,11 @@ public class BookingController {
 
     @PutMapping("/{id}")
     public ResponseEntity<Booking> updateBooking(@PathVariable Integer id, @RequestBody Booking booking) {
-        try {
-            Booking updated = bookingService.updateBooking(id, booking);
-            if (updated == null) {
-                return ResponseEntity.notFound().build();
-            }
-            return ResponseEntity.ok(updated);
-        } catch (IllegalArgumentException e) {
-            return ResponseEntity.badRequest().build();
+        Booking updated = bookingService.updateBooking(id, booking);
+        if (updated == null) {
+            return ResponseEntity.notFound().build();
         }
+        return ResponseEntity.ok(updated);
     }
 
     @DeleteMapping("/{id}")
