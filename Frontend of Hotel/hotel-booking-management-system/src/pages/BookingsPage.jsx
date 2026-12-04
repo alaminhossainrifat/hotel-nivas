@@ -10,6 +10,7 @@ export default function BookingsPage() {
   const [guestOptions, setGuestOptions] = useState([]);
   const [roomOptions, setRoomOptions] = useState([]);
   const [staffOptions, setStaffOptions] = useState([]);
+  const [bookingOptions, setBookingOptions] = useState([]);
 
   useEffect(() => {
     apiGet("/guests")
@@ -50,16 +51,33 @@ export default function BookingsPage() {
         }
       })
       .catch(() => {});
+
+    apiGet("/bookings")
+      .then((data) => {
+        if (Array.isArray(data)) {
+          setBookingOptions(
+            data.map((b) => ({
+              value: b.bookingId,
+              label: `Booking #${b.bookingId} (Guest #${b.guestId} · Room ID ${b.roomId} · ${b.status})`,
+            }))
+          );
+        }
+      })
+      .catch(() => {});
   }, []);
 
   async function loadTotal() {
     setTotal(null);
     setTotalErr("");
+    if (!bid) {
+      setTotalErr("Please select a booking first.");
+      return;
+    }
     try {
       const data = await apiGet("/bookings/" + bid + "/total");
       setTotal(data);
     } catch (e) {
-      setTotalErr("Could not load the total. " + e.message);
+      setTotalErr("Could not load the total: " + e.message);
     }
   }
 
@@ -116,22 +134,61 @@ export default function BookingsPage() {
       />
 
       <div className="form-card card" style={{ marginTop: 20 }}>
-        <h3>Booking Total (Bill)</h3>
+        <h3>Booking Total (Bill Calculator)</h3>
+        <p className="guest-note" style={{ marginBottom: 14 }}>
+          Calculates total room nights charge plus any additional hotel services ordered for the booking.
+        </p>
         <div className="form-grid">
           <div className="form-group">
-            <label className="form-label" htmlFor="totalBid">Booking ID</label>
-            <input id="totalBid" className="input" type="number" value={bid} onChange={(e) => setBid(e.target.value)} placeholder="1" />
+            <label className="form-label" htmlFor="totalBid">Booking</label>
+            {bookingOptions.length > 0 ? (
+              <select
+                id="totalBid"
+                className="input"
+                value={bid}
+                onChange={(e) => setBid(e.target.value)}
+              >
+                <option value="">Select Booking...</option>
+                {bookingOptions.map((o) => (
+                  <option key={o.value} value={o.value}>{o.label}</option>
+                ))}
+              </select>
+            ) : (
+              <input
+                id="totalBid"
+                className="input"
+                type="number"
+                value={bid}
+                onChange={(e) => setBid(e.target.value)}
+                placeholder="1"
+              />
+            )}
           </div>
         </div>
         <button className="btn btn-primary" type="button" onClick={loadTotal}>View Total</button>
         {totalErr && <div className="error-box" style={{ marginTop: 12 }}>{totalErr}</div>}
         {total && (
-          <div style={{ marginTop: 12 }}>
-            <p>Booking ID: {total.bookingId}</p>
-            <p>Nights: {total.nights}</p>
-            <p>Room Charge: ৳{total.roomCharge}</p>
-            {total.serviceCharge !== undefined && <p>Service Charge: ৳{total.serviceCharge}</p>}
-            <p><strong>Total: ৳{total.total}</strong></p>
+          <div className="modal-bill-breakdown" style={{ marginTop: 16, maxWidth: 420 }}>
+            <div className="row">
+              <span>Booking ID</span>
+              <strong>#{total.bookingId}</strong>
+            </div>
+            <div className="row">
+              <span>Stay Duration</span>
+              <strong>{total.nights} Night(s)</strong>
+            </div>
+            <div className="row">
+              <span>Room Charge</span>
+              <span>৳{Number(total.roomCharge || 0).toLocaleString()}</span>
+            </div>
+            <div className="row">
+              <span>Extra Services Charge</span>
+              <span>৳{Number(total.serviceCharge || 0).toLocaleString()}</span>
+            </div>
+            <div className="row total">
+              <span>Grand Total Bill</span>
+              <span>৳{Number(total.total || 0).toLocaleString()}</span>
+            </div>
           </div>
         )}
       </div>

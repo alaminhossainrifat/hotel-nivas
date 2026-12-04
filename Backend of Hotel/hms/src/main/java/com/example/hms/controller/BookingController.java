@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/bookings")
@@ -39,6 +40,11 @@ public class BookingController {
             return ResponseEntity.notFound().build();
         }
         return ResponseEntity.ok(booking);
+    }
+
+    @GetMapping("/{id}/total")
+    public ResponseEntity<Map<String, Object>> getBookingTotal(@PathVariable Integer id) {
+        return ResponseEntity.ok(bookingService.getBookingTotal(id));
     }
 
     @PutMapping("/{id}")

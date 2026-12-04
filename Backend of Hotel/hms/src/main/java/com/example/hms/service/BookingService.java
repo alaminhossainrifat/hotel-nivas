@@ -2,15 +2,25 @@ package com.example.hms.service;
 
 import com.example.hms.entity.Booking;
 import com.example.hms.repository.BookingRepository;
+import com.example.hms.repository.BookingServiceRepository;
 import org.springframework.stereotype.Service;
+
+import java.time.temporal.ChronoUnit;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 @Service
 public class BookingService {
     private final BookingRepository bookingRepository;
+    private final BookingServiceRepository bookingServiceRepository;
 
-    public BookingService(BookingRepository bookingRepository) {
+    public BookingService(
+            BookingRepository bookingRepository,
+            BookingServiceRepository bookingServiceRepository
+    ) {
         this.bookingRepository = bookingRepository;
+        this.bookingServiceRepository = bookingServiceRepository;
     }
 
     private void validateBooking(Booking booking) {
@@ -88,5 +98,34 @@ public class BookingService {
 
     public void deleteBooking(Integer id) {
         bookingRepository.deleteById(id);
+    }
+
+    public Map<String, Object> getBookingTotal(Integer id) {
+        Booking booking = getBookingById(id);
+        if (booking == null) {
+            throw new IllegalArgumentException("Booking not found with ID: " + id);
+        }
+        long nights = 0;
+        if (booking.getCheckIn() != null && booking.getCheckOut() != null) {
+            nights = Math.max(0, ChronoUnit.DAYS.between(booking.getCheckIn(), booking.getCheckOut()));
+        }
+        double rate = booking.getNightlyRate() != null ? booking.getNightlyRate() : 0.0;
+        double roomCharge = nights * rate;
+
+        double serviceCharge = 0.0;
+        List<com.example.hms.entity.BookingService> services = bookingServiceRepository.findByBookingId(id);
+        for (com.example.hms.entity.BookingService bs : services) {
+            int qty = bs.getQuantity() != null ? bs.getQuantity() : 0;
+            double unit = bs.getUnitPrice() != null ? bs.getUnitPrice() : 0.0;
+            serviceCharge += qty * unit;
+        }
+
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("bookingId", id);
+        result.put("nights", nights);
+        result.put("roomCharge", roomCharge);
+        result.put("serviceCharge", serviceCharge);
+        result.put("total", roomCharge + serviceCharge);
+        return result;
     }
 }
